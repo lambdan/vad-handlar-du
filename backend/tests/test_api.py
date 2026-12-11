@@ -50,7 +50,7 @@ def test_import_flow(logged_in, fake_pdf):
     assert files["counts"]["done"] == 2
 
 
-def test_unknown_format_without_ai_fails(logged_in, monkeypatch):
+def test_unknown_format_fails(logged_in, monkeypatch):
     from vhd.services import importer
 
     monkeypatch.setattr(importer, "pdf_to_text", lambda data: "Något helt annat\nTotal 10,00")
@@ -123,34 +123,3 @@ def test_delete_receipt_allows_reupload(logged_in, fake_pdf):
     assert logged_in.get("/api/products").json()["total"] == 0
     assert _upload(logged_in, fake_pdf("coop_v3.txt"))[0]["status"] == "ok"
 
-
-def test_unknown_format_goes_through_ai_worker(logged_in, monkeypatch):
-    """Unknown layout -> queued -> worker parses with the (mocked) LLM -> checked against total."""
-    from datetime import datetime
-    from decimal import Decimal
-    from zoneinfo import ZoneInfo
-
-    from vhd.parsing.model import Line, ParsedReceipt
-    from vhd.services import ai, importer, worker
-
-    monkeypatch.setattr(importer, "pdf_to_text", lambda data: "Lidl Testby\nOkänt format\nSUMMA 45,00")
-    monkeypatch.setattr(ai, "available", lambda: True)
-    seen = {}
-
-    def fake_llm(text, url, model):
-        seen["text"] = text
-        r = ParsedReceipt("llm", "other", "Lidl Testby", "L-1",
-                          datetime(2026, 5, 1, 12, 0, tzinfo=ZoneInfo("Europe/Stockholm")), Decimal("45.00"))
-        r.lines = [Line("BRÖD", Decimal("25.00")), Line("MJÖLK", Decimal("20.00"))]
-        r.reconcile()
-        return r
-
-    monkeypatch.setattr(importer, "parse_llm", fake_llm)
-    res = _upload(logged_in, b"%PDF-1.4 z")
-    assert res[0]["status"] == "queued"
-    assert worker.run_once() is True
-    assert "Okänt format" in seen["text"]
-    files = logged_in.get("/api/import/files").json()["files"]
-    assert files[0]["status"] == "done" and files[0]["receipt_status"] == "ok"
-    detail = logged_in.get(f"/api/receipts/{files[0]['receipt_id']}").json()
-    assert detail["format"] == "llm" and detail["format_label"] == "Tolkat av AI"

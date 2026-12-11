@@ -1,8 +1,7 @@
 """Turning uploaded PDFs into receipts.
 
-Every upload becomes a SourceFile. Known formats are parsed straight away with
-the rule-based parsers. Unknown formats (and receipts that don't add up) are
-queued for the AI worker when Ollama is configured.
+Every upload becomes a SourceFile, parsed straight away with the rule-based
+parsers. Receipts whose lines don't add up are saved with status "review".
 """
 from __future__ import annotations
 
@@ -15,13 +14,10 @@ from decimal import ROUND_HALF_UP, Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..config import settings
 from ..models import (
     LineDiscount, Receipt, ReceiptAdjustment, ReceiptLine, SourceFile, Store, User,
 )
 from ..parsing import ExtractError, ParsedReceipt, ParseError, detect, parse_rules, pdf_to_text
-from ..parsing.llm import parse_llm
-from . import ai
 from . import products as product_svc
 from .categories import categories_by_slug
 
@@ -32,7 +28,7 @@ PARSER_VERSION = 1
 @dataclass
 class ImportResult:
     filename: str
-    status: str  # ok | review | duplicate | queued | failed
+    status: str  # ok | review | duplicate | failed
     message: str | None = None
     receipt_id: int | None = None
     source_file_id: int | None = None
@@ -112,32 +108,17 @@ def _store_parsed(db: Session, sf: SourceFile, parsed: ParsedReceipt) -> ImportR
     return ImportResult(sf.filename, r.status, sf.message, r.id, sf.id)
 
 
-def process(db: Session, sf: SourceFile, allow_ai_queue: bool = True) -> ImportResult:
-    """Parse a source file with the rules. Queue it for the AI when that helps."""
+def process(db: Session, sf: SourceFile) -> ImportResult:
+    """Parse a source file with the rule-based parsers and store the receipt."""
     text = sf.text or ""
-    want_ai = allow_ai_queue and ai.available()
-    if settings.ai_parse_mode == "always" and want_ai:
-        sf.status = "queued"
-        return ImportResult(sf.filename, "queued", "Väntar på AI-tolkning", None, sf.id)
     if detect(text) is None:
-        if want_ai:
-            sf.status = "queued"
-            return ImportResult(sf.filename, "queued", "Okänt format, väntar på AI-tolkning",
-                                None, sf.id)
         _finish(sf, "failed", "Okänt kvittoformat")
         return ImportResult(sf.filename, "failed", sf.message, None, sf.id)
     try:
         parsed = parse_rules(text)
     except ParseError as e:
-        if want_ai:
-            sf.status = "queued"
-            return ImportResult(sf.filename, "queued", "Väntar på AI-tolkning", None, sf.id)
         _finish(sf, "failed", f"Kunde inte tolka kvittot: {e}")
         return ImportResult(sf.filename, "failed", sf.message, None, sf.id)
-    if not parsed.reconciles and want_ai:
-        sf.status = "queued"
-        return ImportResult(sf.filename, "queued", "Summan stämmer inte, väntar på AI-tolkning",
-                            None, sf.id)
     return _store_parsed(db, sf, parsed)
 
 
@@ -145,7 +126,7 @@ def import_file(db: Session, user: User, filename: str, data: bytes) -> ImportRe
     sha = hashlib.sha256(data).hexdigest()
     if db.scalar(select(SourceFile.id).where(SourceFile.user_id == user.id, SourceFile.sha256 == sha)):
         return ImportResult(filename, "duplicate", "Filen är redan uppladdad")
-    sf = SourceFile(user_id=user.id, sha256=sha, filename=filename[:255], data=data, status="queued")
+    sf = SourceFile(user_id=user.id, sha256=sha, filename=filename[:255], data=data, status="pending")
     db.add(sf)
     db.flush()
     try:
@@ -154,31 +135,6 @@ def import_file(db: Session, user: User, filename: str, data: bytes) -> ImportRe
         _finish(sf, "failed", f"Kunde inte läsa PDF:en: {e}")
         return ImportResult(filename, "failed", sf.message, None, sf.id)
     return process(db, sf)
-
-
-def process_with_ai(db: Session, sf: SourceFile) -> ImportResult:
-    """Worker step: parse with the LLM, fall back to the rule result for review."""
-    text = sf.text or ""
-    rule_result: ParsedReceipt | None = None
-    if detect(text):
-        try:
-            rule_result = parse_rules(text)
-        except ParseError:
-            rule_result = None
-    if rule_result and rule_result.reconciles and settings.ai_parse_mode != "always":
-        return _store_parsed(db, sf, rule_result)
-    try:
-        ai = parse_llm(text, settings.ollama_url, settings.ollama_model)
-    except ParseError as e:
-        log.warning("AI parse failed for source file %s: %s", sf.id, e)
-        if rule_result:
-            return _store_parsed(db, sf, rule_result)
-        _finish(sf, "failed", str(e))
-        return ImportResult(sf.filename, "failed", sf.message, None, sf.id)
-    if ai.reconciles or rule_result is None:
-        return _store_parsed(db, sf, ai)
-    # Neither adds up: keep the rules version (deterministic) for review.
-    return _store_parsed(db, sf, rule_result)
 
 
 def reparse_all(db: Session, user_id: int) -> dict:

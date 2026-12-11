@@ -247,7 +247,6 @@ FORMAT_LABELS = {
     "coop_v2": "Coop-appen (2025–2026)",
     "coop_v3": "Coop (2026)",
     "ica_kivra": "ICA via Kivra",
-    "llm": "Tolkat av AI",
     "manual": "Manuellt",
 }
 

@@ -138,7 +138,7 @@ const pages = computed(() => Math.ceil((data.value?.total ?? 0) / PAGE))
               <td><input type="checkbox" :checked="selected.has(p.id)" :aria-label="`Markera ${p.name}`" @change="toggle(p.id)" /></td>
               <th scope="row"><RouterLink :to="`/produkter/${p.id}`">{{ p.name }}</RouterLink></th>
               <td>
-                <span v-if="p.category">{{ p.category }} <span v-if="p.category_source === 'ai'" class="chip info" title="Förslag från AI">AI</span></span>
+                <span v-if="p.category">{{ p.category }}</span>
                 <span v-else class="muted">—</span>
               </td>
               <td class="num r">{{ p.times }}×</td>

@@ -7,7 +7,6 @@ export const state = reactive({
   user: null as User | null,
   loaded: false,
   needsSetup: false,
-  aiEnabled: false,
   years: [] as number[],
   /** Selected year; null = all time */
   year: savedYear === 'all' ? null : savedYear ? Number(savedYear) : (undefined as number | null | undefined),
@@ -19,9 +18,8 @@ export function setYear(y: number | null) {
 }
 
 export async function loadSession() {
-  const status = await api.get<{ needs_setup: boolean; ai_enabled: boolean }>('/api/auth/status')
+  const status = await api.get<{ needs_setup: boolean }>('/api/auth/status')
   state.needsSetup = status.needs_setup
-  state.aiEnabled = status.ai_enabled
   try {
     state.user = await api.get<User>('/api/auth/me')
   } catch {

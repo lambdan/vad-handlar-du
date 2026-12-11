@@ -1,19 +1,13 @@
-"""Category suggestions: keyword rules first, then the local LLM if enabled."""
+"""Category suggestions from keyword rules on the receipt name."""
 from __future__ import annotations
 
-import json
-import logging
 import re
 
-import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..config import settings
-from ..models import Category, Product
-from . import ai
+from ..models import Category
 
-log = logging.getLogger(__name__)
 
 # Matched against the upper-cased receipt name. Order matters: first hit wins.
 RULES: list[tuple[str, list[str]]] = [
@@ -91,45 +85,3 @@ def rule_category(raw_name: str) -> str | None:
 def categories_by_slug(db: Session) -> dict[str, Category]:
     return {c.slug: c for c in db.scalars(select(Category))}
 
-
-def ai_categorize(db: Session, products: list[Product]) -> int:
-    """Ask the local LLM for categories of uncategorised products. Returns the count set."""
-    if not products or not ai.available():
-        return 0
-    cats = categories_by_slug(db)
-    allowed = [c.slug for c in cats.values()]
-    schema = {
-        "type": "object",
-        "properties": {"items": {"type": "array", "items": {
-            "type": "object",
-            "properties": {"id": {"type": "integer"}, "category": {"type": "string", "enum": allowed}},
-            "required": ["id", "category"]}}},
-        "required": ["items"],
-    }
-    listing = "\n".join(f"{p.id}: {p.name}" for p in products)
-    legend = ", ".join(f"{c.slug} ({c.name})" for c in cats.values())
-    prompt = (
-        "Classify these Swedish grocery products (names as printed on receipts, often abbreviated) "
-        f"into one category each. Categories: {legend}. Use 'ovrigt' only if nothing fits.\n\n{listing}"
-    )
-    try:
-        resp = httpx.post(f"{settings.ollama_url.rstrip('/')}/api/chat", json={
-            "model": settings.ollama_model, "stream": False, "format": schema,
-            "options": {"temperature": 0},
-            "messages": [{"role": "user", "content": prompt}],
-        }, timeout=600)
-        resp.raise_for_status()
-        items = json.loads(resp.json()["message"]["content"])["items"]
-    except (httpx.HTTPError, KeyError, ValueError) as e:
-        log.warning("AI categorisation failed: %s", e)
-        return 0
-    by_id = {p.id: p for p in products}
-    n = 0
-    for it in items:
-        p = by_id.get(it.get("id"))
-        cat = cats.get(it.get("category"))
-        if p and cat and p.category_id is None:
-            p.category_id = cat.id
-            p.category_source = "ai"
-            n += 1
-    return n

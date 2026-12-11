@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -10,21 +9,13 @@ from fastapi.staticfiles import StaticFiles
 
 from .api import auth, products, receipts
 from .config import settings
-from .services import worker
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
 UNSAFE = {"POST", "PUT", "PATCH", "DELETE"}
 
 
-@asynccontextmanager
-async def lifespan(_: FastAPI):
-    worker.start()
-    yield
-    worker.stop()
-
-
-app = FastAPI(title="vad handlar du?", lifespan=lifespan, docs_url="/api/docs",
+app = FastAPI(title="vad handlar du?", docs_url="/api/docs",
               openapi_url="/api/openapi.json")
 
 

@@ -49,7 +49,7 @@ async function reparse() {
   reparsing.value = true
   try {
     const res = await api.post<{ counts: Record<string, number> }>('/api/import/reparse')
-    reparseMsg.value = Object.entries(res.counts).map(([k, v]) => `${v} ${({ ok: 'stämmer', review: 'att granska', duplicate: 'dubbletter', queued: 'till AI', failed: 'misslyckades' } as Record<string, string>)[k] ?? k}`).join(', ')
+    reparseMsg.value = Object.entries(res.counts).map(([k, v]) => `${v} ${({ ok: 'stämmer', review: 'att granska', duplicate: 'dubbletter', failed: 'misslyckades' } as Record<string, string>)[k] ?? k}`).join(', ')
     await loadYears()
   } finally {
     reparsing.value = false

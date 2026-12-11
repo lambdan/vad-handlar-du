@@ -7,7 +7,6 @@ v2.0.0
 - Users and login (first user is admin)
 - Year recap, weekday/time heatmap, categories, price history per store chain
 - Products: receipt names are matched to products; merge, split and merge suggestions
-- Optional local AI (Ollama) for unknown receipt layouts and product categories
 - Re-parse all receipts from the stored PDFs
 - Not compatible with v1 databases: import your PDFs again
 

@@ -14,8 +14,6 @@ ADMIN_DSN = os.environ.get("TEST_ADMIN_DSN", "postgresql://groceries:groceries@l
 TEST_URL = os.environ.get(
     "TEST_DATABASE_URL", "postgresql+psycopg://groceries:groceries@localhost:5434/vhd_test")
 os.environ["DATABASE_URL"] = TEST_URL
-os.environ["OLLAMA_URL"] = ""
-os.environ["RUN_WORKER"] = "false"
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

@@ -88,8 +88,7 @@ const COLORS: Record<string, string> = { coop: 'var(--coop)', ica: 'var(--ica)',
                 <option v-for="c in categories" :key="c.slug" :value="c.slug">{{ c.name }}</option>
               </select>
             </label>
-            <span v-if="p.category_source === 'ai'" class="chip info">Förslag från lokal AI</span>
-            <span v-else-if="p.category_source === 'rule'" class="chip neutral">Automatisk</span>
+            <span v-if="p.category_source === 'rule'" class="chip neutral">Automatisk</span>
           </div>
         </div>
         <button v-if="!renaming" class="btn" type="button" @click="(newName = p.name), (renaming = true)">Byt namn</button>

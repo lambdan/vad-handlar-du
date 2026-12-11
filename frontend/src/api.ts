@@ -198,7 +198,7 @@ export interface ProductDetail {
 
 export interface ImportResult {
   filename: string
-  status: 'ok' | 'review' | 'duplicate' | 'queued' | 'failed'
+  status: 'ok' | 'review' | 'duplicate' | 'failed'
   message: string | null
   receipt_id: number | null
   source_file_id: number | null
@@ -207,7 +207,7 @@ export interface ImportResult {
 export interface SourceFileRow {
   id: number
   filename: string
-  status: 'queued' | 'processing' | 'done' | 'failed' | 'duplicate'
+  status: 'pending' | 'done' | 'failed' | 'duplicate'
   message: string | null
   uploaded_at: string
   receipt_id: number | null

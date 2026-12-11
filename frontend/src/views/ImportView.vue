@@ -1,14 +1,10 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { api, type ImportResult, type SourceFileRow } from '../api'
 import { date, kr2 } from '../format'
 import { loadYears } from '../state'
 
 interface FilesResponse {
-  ai_enabled: boolean
-  ai_reason: string
-  ai_model: string
-  ai_mode: string
   counts: Record<string, number>
   files: SourceFileRow[]
 }
@@ -18,16 +14,11 @@ const dragging = ref(false)
 const progress = ref<{ done: number; total: number } | null>(null)
 const lastBatch = ref<Record<string, number> | null>(null)
 const error = ref('')
-let poll: number | undefined
 
 async function load() {
   data.value = await api.get<FilesResponse>('/api/import/files', { limit: 200 })
-  const pending = data.value.files.some((f) => f.status === 'queued' || f.status === 'processing')
-  clearTimeout(poll)
-  if (pending) poll = window.setTimeout(load, 3000)
 }
 load()
-onBeforeUnmount(() => clearTimeout(poll))
 
 async function upload(files: File[]) {
   const pdfs = files.filter((f) => f.name.toLowerCase().endsWith('.pdf') || f.type === 'application/pdf')
@@ -78,8 +69,6 @@ async function removeFile(id: number) {
 const STATUS: Record<string, { label: string; cls: string }> = {
   ok: { label: 'Stämmer', cls: 'ok' },
   review: { label: 'Granska', cls: 'warn' },
-  queued: { label: 'Väntar på AI', cls: 'info' },
-  processing: { label: 'AI tolkar…', cls: 'info' },
   failed: { label: 'Misslyckades', cls: 'warn' },
   duplicate: { label: 'Dubblett', cls: 'neutral' },
 }
@@ -92,7 +81,6 @@ const batchText = computed(() => {
   const parts = []
   if (b.ok) parts.push(`${b.ok} importerade`)
   if (b.review) parts.push(`${b.review} behöver granskas`)
-  if (b.queued) parts.push(`${b.queued} skickade till AI`)
   if (b.duplicate) parts.push(`${b.duplicate} ${b.duplicate === 1 ? 'dubblett' : 'dubbletter'}`)
   if (b.failed) parts.push(`${b.failed} misslyckades`)
   return parts.join(', ')
@@ -124,20 +112,12 @@ const batchText = computed(() => {
     <div v-if="error" class="error-box" role="alert">{{ error }}</div>
     <p v-if="batchText" class="card done" role="status">{{ batchText }}.</p>
 
-    <p class="muted small ai">
-      <template v-if="data?.ai_enabled">
-        Lokal AI är på ({{ data.ai_model }}). Kvitton i okända format, och kvitton där raderna inte stämmer, tolkas av AI:n i bakgrunden.
-      </template>
-      <template v-else-if="data">
-        Lokal AI är av: {{ data.ai_reason }}. Kvitton i okända format kan inte läsas. Starta med <code>docker compose --profile ai up</code> för att slå på den.
-      </template>
-    </p>
 
     <section v-if="data" aria-label="Resultat" class="kpis">
       <div class="kpi"><span class="label">Uppladdade</span><span class="value">{{ data.files.length < 200 ? data.files.length : '200+' }}</span></div>
       <div class="kpi"><span class="label">Stämmer mot totalen</span><span class="value down">{{ (c.done ?? 0) - (c.review ?? 0) }}</span></div>
       <div class="kpi"><span class="label">Behöver granskas</span><span class="value" :class="{ up: c.review }">{{ c.review ?? 0 }}</span></div>
-      <div class="kpi"><span class="label">Väntar / misslyckade</span><span class="value">{{ (c.queued ?? 0) + (c.processing ?? 0) }} / {{ c.failed ?? 0 }}</span></div>
+      <div class="kpi"><span class="label">Misslyckade</span><span class="value">{{ c.failed ?? 0 }}</span></div>
     </section>
 
     <section v-if="data?.files.length" class="card">
@@ -186,7 +166,6 @@ const batchText = computed(() => {
 .drop-title { font-size: 17px; font-weight: 600; color: var(--ink); }
 .drop progress { width: min(360px, 80%); }
 .done { flex-direction: row; padding: 14px 18px; }
-.ai code { background: var(--track); padding: 1px 6px; border-radius: 4px; }
 .msg { font-weight: 400; margin-top: 2px; }
 .acts { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
 .r { text-align: right; }

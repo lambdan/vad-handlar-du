@@ -1,4 +1,4 @@
-"""Parsed receipt structure shared by all parsers (rule-based and LLM)."""
+"""Parsed receipt structure shared by all parsers."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field

@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from ..config import settings
 from ..db import get_db
 from ..models import User
-from ..services import ai, auth
+from ..services import auth
 from .deps import COOKIE, admin_user, current_user
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -40,7 +40,7 @@ def _set_cookie(resp: Response, token: str) -> None:
 
 @router.get("/status")
 def status(db: Session = Depends(get_db)):
-    return {"needs_setup": auth.user_count(db) == 0, "ai_enabled": ai.available()}
+    return {"needs_setup": auth.user_count(db) == 0}
 
 
 @router.post("/setup")

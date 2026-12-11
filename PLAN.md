@@ -2,7 +2,7 @@
 
 Mockups (fake data): https://claude.ai/artifact/5HHxgvBiFTzRjomqckVQve
 
-**Status (2026-12-11):** phases 1–6 are built (`backend/`, `frontend/`, `docker-compose.yml`). No migration from v1 databases: receipts are re-imported from the PDFs. The AI parsing path is tested with a mocked model only; `eval-llm` has not been run against a real Ollama yet.
+**Status (2026-12-11):** built (`backend/`, `frontend/`, `docker-compose.yml`). No migration from v1 databases: receipts are re-imported from the PDFs. **Ollama was dropped** after the build: the rule-based parsers reconcile every known receipt, keyword rules categorise ~80% of products, and the AI path added a worker, a job queue and a multi-GB model for little gain. The AI sections below are kept for history.
 
 ## What I found
 

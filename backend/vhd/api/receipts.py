@@ -9,11 +9,10 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from ..config import settings
 from ..db import get_db
 from ..models import Receipt, ReceiptLine, SourceFile, Store, User
 from ..parsing import FORMAT_LABELS
-from ..services import ai, importer, worker
+from ..services import importer
 from ..services import products as product_svc
 from .deps import current_user
 
@@ -173,8 +172,6 @@ async def upload(files: list[UploadFile] = File(...), user: User = Depends(curre
         res = importer.import_file(db, user, name, data)
         db.commit()
         results.append(res)
-    if any(r.status == "queued" for r in results):
-        worker.wake()
     return [r.__dict__ for r in results]
 
 
@@ -197,12 +194,7 @@ def list_source_files(user: User = Depends(current_user), db: Session = Depends(
         .group_by(SourceFile.status)).all())
     review = db.scalar(select(func.count(Receipt.id)).where(
         Receipt.user_id == user.id, Receipt.status == "review")) or 0
-    ai_status = ai.status()
     return {
-        "ai_enabled": ai_status["ok"],
-        "ai_reason": ai_status["reason"],
-        "ai_model": settings.ollama_model,
-        "ai_mode": settings.ai_parse_mode,
         "counts": {**counts, "review": review},
         "files": [{
             "id": sid, "filename": fn, "status": st, "message": msg, "uploaded_at": up.isoformat(),
@@ -223,8 +215,6 @@ def retry_file(file_id: int, user: User = Depends(current_user), db: Session = D
         raise HTTPException(400, "Filen har redan ett kvitto")
     res = importer.process(db, sf)
     db.commit()
-    if res.status == "queued":
-        worker.wake()
     return res.__dict__
 
 
@@ -247,6 +237,4 @@ def delete_file(file_id: int, user: User = Depends(current_user), db: Session = 
 def reparse(user: User = Depends(current_user), db: Session = Depends(get_db)):
     counts = importer.reparse_all(db, user.id)
     db.commit()
-    if counts.get("queued"):
-        worker.wake()
     return {"counts": counts, "at": datetime.now(UTC).isoformat()}

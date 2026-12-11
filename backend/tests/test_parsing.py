@@ -7,7 +7,6 @@ from pathlib import Path
 import pytest
 
 from vhd.parsing import detect, parse_rules
-from vhd.parsing.llm import from_json
 
 from .conftest import fixture_text
 
@@ -74,23 +73,6 @@ def test_informational_discounts():
 def test_mismatch_is_flagged():
     text = fixture_text("coop_v3.txt").replace("118.06", "200.00")
     assert not parse_rules(text).reconciles
-
-
-def test_llm_json_is_checked_in_python():
-    data = {
-        "store": "Testbutik", "chain": "other", "receipt_number": "A1", "date": "2026-01-02",
-        "time": "10:00", "total": 30.5,
-        "items": [
-            {"name": "Mjölk", "amount": 20, "quantity": 1, "unit": "st", "discounts": []},
-            {"name": "Bröd", "amount": 15.5, "quantity": 1, "unit": "st",
-             "discounts": [{"label": "Rabatt", "amount": 5}]},  # sign fixed to negative
-        ],
-        "receipt_discounts": [],
-    }
-    r = from_json(data)
-    assert r.reconciles and r.lines[1].discounts[0].amount == Decimal("-5")
-    data["total"] = 99
-    assert not from_json(data).reconciles
 
 
 @pytest.mark.skipif(not os.environ.get("RECEIPTS_DIR"), reason="set RECEIPTS_DIR to run on real receipts")
