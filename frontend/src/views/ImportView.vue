@@ -5,6 +5,7 @@ import { date, kr2 } from '../format'
 import { loadYears } from '../state'
 
 interface FilesResponse {
+  watch: { dir: string; interval: number; exists: boolean } | null
   counts: Record<string, number>
   files: SourceFileRow[]
 }
@@ -14,6 +15,21 @@ const dragging = ref(false)
 const progress = ref<{ done: number; total: number } | null>(null)
 const lastBatch = ref<Record<string, number> | null>(null)
 const error = ref('')
+const scanning = ref(false)
+
+async function scanNow() {
+  scanning.value = true
+  error.value = ''
+  try {
+    const res = await api.post<{ counts: Record<string, number> }>('/api/import/scan')
+    lastBatch.value = res.counts
+    await load()
+  } catch (e) {
+    error.value = (e as Error).message
+  } finally {
+    scanning.value = false
+  }
+}
 
 async function load() {
   data.value = await api.get<FilesResponse>('/api/import/files', { limit: 200 })
@@ -83,7 +99,7 @@ const batchText = computed(() => {
   if (b.review) parts.push(`${b.review} behöver granskas`)
   if (b.duplicate) parts.push(`${b.duplicate} ${b.duplicate === 1 ? 'dubblett' : 'dubbletter'}`)
   if (b.failed) parts.push(`${b.failed} misslyckades`)
-  return parts.join(', ')
+  return parts.length ? parts.join(', ') : 'Inga nya kvitton i mappen'
 })
 </script>
 
@@ -109,6 +125,17 @@ const batchText = computed(() => {
       <input type="file" multiple accept="application/pdf,.pdf" class="sr-only" :disabled="!!progress" @change="onPick" />
       <progress v-if="progress" :value="progress.done" :max="progress.total" />
     </label>
+    <div v-if="data?.watch" class="card watch">
+      <div>
+        <strong>Bevakad mapp</strong>
+        <p v-if="data.watch.exists" class="muted small">
+          PDF:er som läggs i mappen (monterad på <code>{{ data.watch.dir }}</code>) importeras automatiskt, var {{ data.watch.interval }}:e sekund.
+          Undermappar räknas med. Filerna lämnas kvar som de är.
+        </p>
+        <p v-else class="muted small">Mappen <code>{{ data.watch.dir }}</code> finns inte. Kontrollera volymen i docker-compose.yml.</p>
+      </div>
+      <button v-if="data.watch.exists" class="btn" type="button" :disabled="scanning" @click="scanNow">{{ scanning ? 'Söker…' : 'Sök nu' }}</button>
+    </div>
     <div v-if="error" class="error-box" role="alert">{{ error }}</div>
     <p v-if="batchText" class="card done" role="status">{{ batchText }}.</p>
 
@@ -169,4 +196,8 @@ const batchText = computed(() => {
 .msg { font-weight: 400; margin-top: 2px; }
 .acts { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
 .r { text-align: right; }
+.card.watch { display: flex; flex-direction: row; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 16px; }
+.watch .btn { flex: none; }
+.watch p { margin: 4px 0 0; }
+.watch code { background: var(--track); padding: 1px 6px; border-radius: 4px; }
 </style>

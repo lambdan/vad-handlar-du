@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { api, type User } from '../api'
-import { loadYears, state } from '../state'
+import { api } from '../api'
+import { loadYears } from '../state'
 
 const current = ref('')
 const next = ref('')
@@ -17,29 +17,6 @@ async function changePassword() {
   } catch (e) {
     pwErr.value = (e as Error).message
   }
-}
-
-const users = ref<User[]>([])
-const newUser = ref({ username: '', password: '', is_admin: false })
-const userErr = ref('')
-async function loadUsers() {
-  if (state.user?.is_admin) users.value = await api.get<User[]>('/api/users')
-}
-loadUsers()
-async function addUser() {
-  userErr.value = ''
-  try {
-    await api.post('/api/users', newUser.value)
-    newUser.value = { username: '', password: '', is_admin: false }
-    loadUsers()
-  } catch (e) {
-    userErr.value = (e as Error).message
-  }
-}
-async function removeUser(u: User) {
-  if (!confirm(`Ta bort ${u.username} och alla deras kvitton?`)) return
-  await api.del(`/api/users/${u.id}`)
-  loadUsers()
 }
 
 const reparsing = ref(false)
@@ -79,33 +56,10 @@ async function reparse() {
       <p v-if="reparseMsg" role="status">Klart: {{ reparseMsg }}.</p>
     </section>
 
-    <section v-if="state.user?.is_admin" class="card">
-      <h2>Användare</h2>
-      <p class="muted">Varje användare ser bara sina egna kvitton.</p>
-      <ul class="users">
-        <li v-for="u in users" :key="u.id">
-          <span><strong>{{ u.username }}</strong> <span v-if="u.is_admin" class="chip neutral">Admin</span></span>
-          <button v-if="u.id !== state.user?.id" class="btn small danger" type="button" @click="removeUser(u)">Ta bort</button>
-        </li>
-      </ul>
-      <form class="form" @submit.prevent="addUser">
-        <h3>Lägg till användare</h3>
-        <label class="field"><span>Användarnamn</span><input v-model="newUser.username" class="input" autocomplete="off" required /></label>
-        <label class="field"><span>Lösenord</span><input v-model="newUser.password" class="input" type="password" autocomplete="new-password" minlength="8" required /></label>
-        <label class="check"><input v-model="newUser.is_admin" type="checkbox" /> Administratör</label>
-        <div v-if="userErr" class="error-box" role="alert">{{ userErr }}</div>
-        <div><button class="btn primary" type="submit">Lägg till</button></div>
-      </form>
-    </section>
   </main>
 </template>
 
 <style scoped>
 .narrow { max-width: 720px; }
 .form { display: flex; flex-direction: column; gap: 12px; }
-h3 { font-size: 15px; margin-top: 8px; }
-.users { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.users li { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: var(--surface-2); border-radius: 8px; }
-.check { display: flex; align-items: center; gap: 8px; font-size: 14px; min-height: 44px; }
-.check input { width: 18px; height: 18px; }
 </style>

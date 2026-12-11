@@ -40,7 +40,7 @@ async function submit() {
       <div class="brand">vad handlar du<span>?</span></div>
       <template v-if="state.needsSetup">
         <h1>Välkommen</h1>
-        <p class="muted">Skapa det första kontot. Det blir administratör och kan lägga till fler användare.</p>
+        <p class="muted">Skapa ditt konto. Appen har ett konto; kör en egen instans för varje person.</p>
       </template>
       <h1 v-else>Logga in</h1>
       <label class="field">
