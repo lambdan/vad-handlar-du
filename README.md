@@ -1,26 +1,73 @@
-# Where to get receipts
+# vad handlar du?
 
-## Coop
+Self-hosted stats for your grocery shopping, built from the digital receipts (PDF) that Swedish stores give you. Year recaps, monthly spending, favourite stores, price history per product, where the money goes.
 
-Use the Coop app, and go into the Scan & Pay section. You can download them as PDF there.
+Supports:
 
-## ICA
+| Receipts | Where to get them |
+|---|---|
+| Coop (all layouts since 2023) | Coop app → Scan & Pay section → download as PDF |
+| ICA | Activate the receipt service (kvittotjänsten) in the Kivra app, then download the receipts from Kivra as PDF |
 
-Make them appear in Kivra somehow (you need to link your bank account or something... I cant remember :D)
+Every receipt is checked: the parsed lines must add up to the printed total, to the öre. Receipts that don't go to a review queue instead of being saved silently.
 
-Once that's done, you can go into Kivra and download them as PDF there.
+## Run it
 
-# Requirements
+Requires [Docker](https://www.docker.com/).
 
-- [Docker](https://www.docker.com/)
+```sh
+curl -O https://raw.githubusercontent.com/lambdan/vad-handlar-du/main/docker-compose.yml
+docker compose up -d
+```
 
-# How to use 
+Open http://localhost:8000, create the first account (it becomes admin and can add more users), and drop your PDFs on the Import page. Each user only sees their own receipts.
 
-1. Download the `docker-compose.yml` from this repo and fire it up: `docker compose -f docker-compose.yml up`
+### Optional: local AI
 
-2. Visit http://localhost:8000 in your favorite web browser, and import your PDFs
+```sh
+docker compose --profile ai up -d
+```
 
-3. Look at the numbers and feel shame.
+Adds [Ollama](https://ollama.com) with `qwen2.5:7b-instruct` (several GB, downloaded on first start). Nothing leaves your machine. When the model is available, the app uses it to:
 
-![Screenshot](https://djsimg.org/346c0f6c0b93c08e8bdbc360bf93ee55.png)
-![Screenshot 2](https://djsimg.org/443776133ba70e4705dc856130aedc13.png)
+- read receipts in layouts the built-in parsers don't know (a new chain, or Coop changing its layout again). The AI's result must still add up to the total, or the receipt goes to review.
+- suggest categories for products the keyword rules didn't catch.
+
+On CPU it's slow (tens of seconds per receipt); it runs in the background. Set `AI_PARSE_MODE=always` to have the AI read every receipt, `OLLAMA_MODEL` to use another model. For an NVIDIA GPU, uncomment the `deploy` block in `docker-compose.yml`.
+
+### Settings
+
+Environment variables for `docker compose` (put them in a `.env` file next to it):
+
+| Variable | Default | |
+|---|---|---|
+| `PORT` | `8000` | Port on the host |
+| `POSTGRES_PASSWORD` | `groceries` | Database password. Set it before the first start |
+| `COOKIE_SECURE` | `false` | Set to `true` behind HTTPS |
+| `OLLAMA_MODEL` | `qwen2.5:7b-instruct` | |
+| `AI_PARSE_MODE` | `fallback` | `fallback` or `always` |
+
+## Development
+
+```sh
+docker compose -f compose.dev.yml up -d            # Postgres on localhost:5434
+
+cd backend
+uv sync
+uv run alembic upgrade head
+uv run uvicorn vhd.main:app --reload --port 8000
+uv run pytest                                       # tests (use a separate vhd_test database)
+RECEIPTS_DIR=~/receipts uv run pytest               # + check every real receipt in a folder
+uv run python -m vhd.cli parse-dir ~/receipts       # parse a folder, report what doesn't add up
+uv run python -m vhd.cli eval-llm ~/receipts        # compare the AI parser with the rules (needs OLLAMA_URL)
+
+cd frontend
+npm install
+npm run dev                                         # http://localhost:5173, proxies /api to :8000
+```
+
+Needs `pdftotext` (poppler) on the PATH: `brew install poppler` / `apt install poppler-utils`.
+
+Layout: `backend/vhd/parsing` has the receipt parsers (one function per layout, all working on `pdftotext -layout` output), `backend/vhd/services` the import, product matching and stats, `frontend/` the Vue app.
+
+**Never commit receipts.** `*.pdf` is gitignored. Parser tests use invented receipts in `backend/tests/fixtures`.

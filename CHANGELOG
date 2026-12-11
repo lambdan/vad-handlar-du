@@ -1,3 +1,16 @@
+v2.0.0
+- Rewritten: Python (FastAPI) backend, Vue frontend, Swedish UI
+- New parsers based on the receipt layout; every receipt is checked against its printed total
+- Supports the 2026 Coop receipt layout
+- Pant returns, member bonuses and multi-buy offers are handled separately
+- Receipts that do not add up go to a review queue where the lines can be fixed
+- Users and login (first user is admin)
+- Year recap, weekday/time heatmap, categories, price history per store chain
+- Products: receipt names are matched to products; merge, split and merge suggestions
+- Optional local AI (Ollama) for unknown receipt layouts and product categories
+- Re-parse all receipts from the stored PDFs
+- Not compatible with v1 databases: import your PDFs again
+
 v1.4.0
 - Search box on products page
 - You can now select multiple products and merge or delete them

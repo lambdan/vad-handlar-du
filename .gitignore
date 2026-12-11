@@ -1,4 +1,11 @@
-node_modules
-.venv
+# Receipts are private: never commit them
+*.pdf
+
+node_modules/
+.venv/
+__pycache__/
+.pytest_cache/
+frontend/dist/
 .DS_Store
-.postgres
+.postgres/
+.playwright-cli/

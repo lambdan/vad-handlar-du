@@ -1,31 +1,73 @@
-version: "3.7"
+# vad handlar du? Self-hosted.
+#
+#   docker compose up -d                 app + database
+#   docker compose --profile ai up -d    + local AI (Ollama) for unknown receipt formats
+#                                          and product categories
+#
+# Then open http://localhost:8000 and create the first (admin) account.
 name: vad-handlar-du
 
 services:
-  postgres:
-    image: postgres:17.2
-    restart: always
-    volumes:
-      - ./.postgres:/var/lib/postgresql/data
-    environment:
-      POSTGRES_USER: groceries
-      POSTGRES_PASSWORD: groceries
-      POSTGRES_DB: groceries
-    ports:
-      - 5432:5432
-
-  web:
-    #image: vad-handlar-du:latest #ghcr.io/lambdan/vad-handlar-du:latest
+  app:
     image: ghcr.io/lambdan/vad-handlar-du:latest
-    restart: always
-    init: true
+    build: .
+    restart: unless-stopped
     ports:
-      - 8000:8000
-    depends_on:
-      - postgres
+      - "${PORT:-8000}:8000"
     environment:
-      POSTGRES_HOST: postgres
-      POSTGRES_PORT: 5432
+      DATABASE_URL: postgresql+psycopg://groceries:${POSTGRES_PASSWORD:-groceries}@db:5432/groceries
+      # AI is used automatically when this answers and the model is pulled.
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:7b-instruct}
+      # fallback = rules first, AI only for unknown formats / receipts that don't add up
+      # always   = AI parses every receipt (slow; rules still decide when AI gets it wrong)
+      AI_PARSE_MODE: ${AI_PARSE_MODE:-fallback}
+      # Set to true when serving over HTTPS
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
       POSTGRES_USER: groceries
-      POSTGRES_PASS: groceries
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-groceries}
       POSTGRES_DB: groceries
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U groceries"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: [ai]
+    restart: unless-stopped
+    volumes:
+      - ollama-models:/root/.ollama
+    # NVIDIA GPU (needs nvidia-container-toolkit on the host):
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  # Downloads the model once (several GB), then exits.
+  ollama-pull:
+    image: ollama/ollama:latest
+    profiles: [ai]
+    depends_on: [ollama]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["sh", "-c", "until ollama list >/dev/null 2>&1; do sleep 1; done; ollama pull ${OLLAMA_MODEL:-qwen2.5:7b-instruct}"]
+    restart: "no"
+
+volumes:
+  db-data:
+  ollama-models:
