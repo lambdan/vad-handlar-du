@@ -1,0 +1,22 @@
+                                                             Kvitto
+
+
+ICA Testbutiken
+                                                             *ICA TESTBUTIKEN*
+Testgatan 1
+                                                             ***Org.nr 556000-0000***
+
+Org. nr:             SE556000000001                          Datum:           2023-12-09
+Kvittonr:            1234                                    Tid:             09:27
+Kassör:              1111111111                              Kassa:           57
+
+Beskrivning                                                 Art. nr.                Pris             Mängd              Summa(SEK)
+LÄSK BURK                                            7300000000001                 12.00               1 st                   12.00
+Pant                                                                                1.00                  1                    1.00
+*Vetefralla                                                   11416                 9.00                6 st                  54.00
+Frallor 3f20                                                                                                                 - 14.00
+Presentkort                                          7300000000002                                     1 st                  50.00
+Lösvikt Nötter                                                9000                 99.00              0.500 kg                49.50
+
+
+                                                                                                               Total:        152.50

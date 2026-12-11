@@ -1,0 +1,22 @@
+             Coop Testköping
+                   12345 Testköping
+                   010-0000000
+
+Kvitto 242000-098-22222
+Datum 2025-09-12 17:05
+Org.Nr 7970000000
+
+MELLANMJÖ 1,5% LF                        47,90
+ 2 STK x 23,95
+ MJÖLK 2 FÖR 40                          -7,90
+LÖSGODIS                                 52,48
+ 0.328 KG x 160,00
+ MÅNADSBONUS 20KR                        -2,61
+SPAGHETTI                                23,95
+Deposit                                   1,00
+Pant                                    -12,00
+
+MÅNADSBONUS 40 KR                       -40.00
+
+Total SEK                             62,82
+Antal artiklar                               5

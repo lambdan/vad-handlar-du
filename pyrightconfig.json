@@ -1,0 +1,1 @@
+{"venvPath": "backend", "venv": ".venv", "executionEnvironments": [{"root": "backend"}], "exclude": ["frontend", "prototype", "**/node_modules"]}
