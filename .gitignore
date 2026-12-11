@@ -9,3 +9,6 @@ frontend/dist/
 .DS_Store
 .postgres/
 .playwright-cli/
+
+# Default import folder for docker compose
+/kvitton/

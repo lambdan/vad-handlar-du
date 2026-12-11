@@ -13,7 +13,7 @@ def test_setup_login_logout(client):
     assert client.get("/api/auth/me").status_code == 401
     assert client.post("/api/auth/setup", json={"username": "anna", "password": "kort"}).status_code == 400
     assert client.post("/api/auth/setup", json={"username": "anna", "password": "hemligt123"}).status_code == 200
-    assert client.get("/api/auth/me").json()["is_admin"] is True
+    assert client.get("/api/auth/me").json()["username"] == "anna"
     assert client.post("/api/auth/setup", json={"username": "b", "password": "hemligt123"}).status_code == 403
     client.post("/api/auth/logout")
     assert client.get("/api/auth/me").status_code == 401
@@ -26,15 +26,9 @@ def test_csrf_header_required(logged_in):
     assert r.status_code == 403
 
 
-def test_users_are_isolated(logged_in, fake_pdf):
-    _upload(logged_in, fake_pdf("coop_v2.txt"))
-    assert logged_in.post("/api/users", json={"username": "bert", "password": "hemligt123"}).status_code == 200
-    logged_in.post("/api/auth/logout")
-    logged_in.post("/api/auth/login", json={"username": "bert", "password": "hemligt123"})
-    assert logged_in.get("/api/receipts").json() == []
-    assert logged_in.get("/api/users").status_code == 403
-    # Same file for another user is fine.
-    assert _upload(logged_in, fake_pdf("coop_v2.txt"))[0]["status"] == "ok"
+def test_only_one_account(logged_in):
+    assert logged_in.post("/api/auth/setup", json={"username": "bert", "password": "hemligt123"}).status_code == 403
+    assert logged_in.get("/api/users").status_code in (404, 405)
 
 
 def test_import_flow(logged_in, fake_pdf):
@@ -123,3 +117,49 @@ def test_delete_receipt_allows_reupload(logged_in, fake_pdf):
     assert logged_in.get("/api/products").json()["total"] == 0
     assert _upload(logged_in, fake_pdf("coop_v3.txt"))[0]["status"] == "ok"
 
+
+
+def _drop(folder, name, payload, age=60):
+    import os
+    import time
+
+    p = folder / name
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_bytes(payload)
+    t = time.time() - age
+    os.utime(p, (t, t))
+    return p
+
+
+def test_watch_folder(logged_in, fake_pdf, tmp_path, monkeypatch):
+    import dataclasses
+
+    from vhd.api import receipts as receipts_api
+
+    monkeypatch.setattr(receipts_api, "settings",
+                        dataclasses.replace(receipts_api.settings, watch_dir=str(tmp_path)))
+    _drop(tmp_path, "Coop/a.pdf", fake_pdf("coop_v1.txt"))
+    _drop(tmp_path, "ICA/b.PDF", fake_pdf("ica_kivra.txt"))
+    _drop(tmp_path, "kopia.pdf", fake_pdf("coop_v1.txt"))       # same content as a.pdf
+    _drop(tmp_path, "nyss.pdf", fake_pdf("coop_v2.txt"), age=0)  # still being copied
+    _drop(tmp_path, "anteckning.txt", b"hej")
+
+    info = logged_in.get("/api/import/files").json()["watch"]
+    assert info["exists"] and info["dir"] == str(tmp_path)
+    assert logged_in.post("/api/import/scan").json()["counts"] == {"ok": 2}
+    assert len(logged_in.get("/api/receipts").json()) == 2
+    # Nothing new: no work. Deleting a receipt in the app doesn't bring it back.
+    assert logged_in.post("/api/import/scan").json()["counts"] == {}
+    rid = logged_in.get("/api/receipts").json()[0]["id"]
+    assert logged_in.delete(f"/api/receipts/{rid}").status_code == 200
+    assert logged_in.post("/api/import/scan").json()["counts"] == {}
+    assert len(logged_in.get("/api/receipts").json()) == 1
+    # Settled file is picked up later; a changed file is read again.
+    _drop(tmp_path, "nyss.pdf", fake_pdf("coop_v2.txt"))
+    _drop(tmp_path, "ICA/b.PDF", fake_pdf("coop_v3.txt"))
+    assert logged_in.post("/api/import/scan").json()["counts"] == {"ok": 2}
+
+
+def test_watch_folder_off(logged_in):
+    assert logged_in.get("/api/import/files").json()["watch"] is None
+    assert logged_in.post("/api/import/scan").status_code == 400

@@ -3,20 +3,30 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .api import auth, products, receipts
 from .config import settings
+from .services import watcher
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
 UNSAFE = {"POST", "PUT", "PATCH", "DELETE"}
 
 
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    watcher.start()
+    yield
+    watcher.stop()
+
+
 app = FastAPI(title="vad handlar du?", docs_url="/api/docs",
-              openapi_url="/api/openapi.json")
+              openapi_url="/api/openapi.json", lifespan=lifespan)
 
 
 @app.middleware("http")
@@ -30,7 +40,6 @@ async def csrf_guard(request: Request, call_next):
 
 
 app.include_router(auth.router)
-app.include_router(auth.users_router)
 app.include_router(receipts.router)
 app.include_router(products.router)
 

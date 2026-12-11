@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from decimal import Decimal
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import Response
@@ -9,10 +10,11 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
+from ..config import settings
 from ..db import get_db
 from ..models import Receipt, ReceiptLine, SourceFile, Store, User
 from ..parsing import FORMAT_LABELS
-from ..services import importer
+from ..services import importer, watcher
 from ..services import products as product_svc
 from .deps import current_user
 
@@ -195,6 +197,7 @@ def list_source_files(user: User = Depends(current_user), db: Session = Depends(
     review = db.scalar(select(func.count(Receipt.id)).where(
         Receipt.user_id == user.id, Receipt.status == "review")) or 0
     return {
+        "watch": _watch_info(),
         "counts": {**counts, "review": review},
         "files": [{
             "id": sid, "filename": fn, "status": st, "message": msg, "uploaded_at": up.isoformat(),
@@ -204,6 +207,23 @@ def list_source_files(user: User = Depends(current_user), db: Session = Depends(
             "lines": n if rid else None,
         } for sid, fn, st, msg, up, rid, rst, tot, pa, fmt, store, n in rows],
     }
+
+
+def _watch_info() -> dict | None:
+    if not settings.watch_dir:
+        return None
+    return {"dir": settings.watch_dir, "interval": settings.watch_interval,
+            "exists": Path(settings.watch_dir).is_dir()}
+
+
+@router.post("/import/scan")
+def scan_folder(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Scan the watched folder now instead of waiting for the next poll."""
+    info = _watch_info()
+    if not info or not info["exists"]:
+        raise HTTPException(400, "Ingen bevakad mapp")
+    res = watcher.scan(db, Path(settings.watch_dir), user)
+    return {"counts": res.imported}
 
 
 @router.post("/import/files/{file_id}/retry")

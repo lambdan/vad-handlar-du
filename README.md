@@ -20,7 +20,21 @@ curl -O https://raw.githubusercontent.com/lambdan/vad-handlar-du/main/docker-com
 docker compose up -d
 ```
 
-Open http://localhost:8000, create the first account (it becomes admin and can add more users), and drop your PDFs on the Import page. Each user only sees their own receipts.
+Open http://localhost:8000, create your account, and drop your PDFs on the Import page.
+
+### Import folder
+
+PDFs placed in `./kvitton` next to `docker-compose.yml` (subfolders included) are imported automatically, checked every minute. Point it at the folder your receipts already land in, such as a synced iCloud or Nextcloud folder, with `IMPORT_DIR`. The folder is mounted read-only: files are never moved or deleted. Each file is read once; a receipt you delete in the app is not imported again. The Import page has a "Sök nu" button for when you don't want to wait.
+
+On Linux the files must be readable by the container's user (uid 10001); `chmod -R o+rX` on the folder does it.
+
+### More than one person
+
+The app has one account. For another person, run another copy with its own name, port and folder:
+
+```sh
+docker compose -p kvitton-anna --env-file anna.env up -d     # anna.env: PORT=8001, IMPORT_DIR=/path/to/annas/kvitton
+```
 
 ### Settings
 
@@ -31,6 +45,8 @@ Environment variables for `docker compose` (put them in a `.env` file next to it
 | `PORT` | `8000` | Port on the host |
 | `POSTGRES_PASSWORD` | `groceries` | Database password. Set it before the first start |
 | `COOKIE_SECURE` | `false` | Set to `true` behind HTTPS |
+| `IMPORT_DIR` | `./kvitton` | Folder on the host that is checked for new PDFs |
+| `WATCH_INTERVAL` | `60` | Seconds between checks |
 
 ## Development
 
@@ -44,6 +60,8 @@ uv run uvicorn vhd.main:app --reload --port 8000
 uv run pytest                                       # tests (use a separate vhd_test database)
 RECEIPTS_DIR=~/receipts uv run pytest               # + check every real receipt in a folder
 uv run python -m vhd.cli parse-dir ~/receipts       # parse a folder, report what doesn't add up
+WATCH_DIR=~/receipts uv run uvicorn ...             # import folder in development
+uv run python -m vhd.cli reset-password             # forgot the password (docker compose exec app python -m vhd.cli reset-password)
 
 cd frontend
 npm install

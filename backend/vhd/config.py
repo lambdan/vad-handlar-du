@@ -15,6 +15,9 @@ class Settings:
     static_dir: str = field(default_factory=lambda: _env("STATIC_DIR", ""))
     cookie_secure: bool = field(default_factory=lambda: _env("COOKIE_SECURE", "false").lower() == "true")
     session_days: int = field(default_factory=lambda: int(_env("SESSION_DAYS", "30")))
+    # Folder scanned for new receipts: WATCH_DIR/<username>/**/*.pdf. Empty = off.
+    watch_dir: str = field(default_factory=lambda: _env("WATCH_DIR", ""))
+    watch_interval: int = field(default_factory=lambda: int(_env("WATCH_INTERVAL", "60")))
 
 
 settings = Settings()

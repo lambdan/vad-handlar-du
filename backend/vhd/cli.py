@@ -1,8 +1,7 @@
 """Command line tools.
 
   python -m vhd.cli parse-dir DIR           parse every PDF, report pass/fail
-  python -m vhd.cli create-user NAME [--admin]
-  python -m vhd.cli import-dir DIR --user NAME
+  python -m vhd.cli reset-password          set a new password for the account
 """
 from __future__ import annotations
 
@@ -43,41 +42,22 @@ def cmd_parse_dir(args) -> int:
     return 1 if problems else 0
 
 
-def cmd_create_user(args) -> int:
+def cmd_reset_password(args) -> int:
     from .db import SessionLocal
     from .services import auth
 
-    password = getpass.getpass("Lösenord: ")
     with SessionLocal() as db:
-        u = auth.create_user(db, args.name, password, is_admin=args.admin)
+        user = auth.the_user(db)
+        if user is None:
+            raise SystemExit("no account yet: create it in the web UI")
+        password = getpass.getpass(f"Nytt lösenord för {user.username}: ")
+        try:
+            auth.set_password(user, password)
+        except auth.AuthError as e:
+            raise SystemExit(str(e)) from e
+        auth.end_all_sessions(db, user.id)
         db.commit()
-        print(f"created user {u.username} (admin={u.is_admin})")
-    return 0
-
-
-def _get_user(db, name):
-    from sqlalchemy import select
-
-    from .models import User
-
-    u = db.scalar(select(User).where(User.username == name))
-    if not u:
-        raise SystemExit(f"no such user: {name}")
-    return u
-
-
-def cmd_import_dir(args) -> int:
-    from .db import SessionLocal
-    from .services.importer import import_file
-
-    with SessionLocal() as db:
-        user = _get_user(db, args.user)
-        counts: Counter = Counter()
-        for p in _pdfs(args.dir):
-            res = import_file(db, user, p.name, p.read_bytes())
-            db.commit()
-            counts[res.status] += 1
-        print(dict(counts))
+        print("password changed, all sessions logged out")
     return 0
 
 
@@ -85,10 +65,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="vhd")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("parse-dir"); p.add_argument("dir"); p.set_defaults(fn=cmd_parse_dir)
-    p = sub.add_parser("create-user"); p.add_argument("name"); p.add_argument("--admin", action="store_true")
-    p.set_defaults(fn=cmd_create_user)
-    p = sub.add_parser("import-dir"); p.add_argument("dir"); p.add_argument("--user", required=True)
-    p.set_defaults(fn=cmd_import_dir)
+    p = sub.add_parser("reset-password"); p.set_defaults(fn=cmd_reset_password)
     args = ap.parse_args(argv)
     return args.fn(args)
 

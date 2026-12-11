@@ -30,15 +30,20 @@ def validate_new(username: str, password: str) -> None:
         raise AuthError("Lösenordet måste vara minst 8 tecken")
 
 
-def create_user(db: Session, username: str, password: str, is_admin: bool = False) -> User:
+def create_user(db: Session, username: str, password: str) -> User:
     username = username.strip()
     validate_new(username, password)
     if db.scalar(select(User).where(func.lower(User.username) == username.lower())):
         raise AuthError("Användarnamnet är upptaget")
-    user = User(username=username, password_hash=_ph.hash(password), is_admin=is_admin)
+    user = User(username=username, password_hash=_ph.hash(password))
     db.add(user)
     db.flush()
     return user
+
+
+def the_user(db: Session) -> User | None:
+    """The instance's account (one per instance; run another instance for another person)."""
+    return db.scalar(select(User).order_by(User.id).limit(1))
 
 
 def user_count(db: Session) -> int:

@@ -14,7 +14,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_PROJECT_ENVIRONMENT=/app/.venv \
     PATH=/app/.venv/bin:$PATH \
-    STATIC_DIR=/app/static
+    STATIC_DIR=/app/static \
+    WATCH_DIR=/import
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends poppler-utils \

@@ -2,7 +2,11 @@
 #
 #   docker compose up -d
 #
-# Then open http://localhost:8000 and create the first (admin) account.
+# Then open http://localhost:8000 and create your account. One account per
+# instance: for another person, run another copy with its own -p name and PORT.
+#
+# PDFs put in IMPORT_DIR (default ./kvitton, subfolders too) are imported
+# automatically. The folder is mounted read-only; files are left as they are.
 name: vad-handlar-du
 
 services:
@@ -16,6 +20,10 @@ services:
       DATABASE_URL: postgresql+psycopg://groceries:${POSTGRES_PASSWORD:-groceries}@db:5432/groceries
       # Set to true when serving over HTTPS
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      # How often the import folder is checked, in seconds
+      WATCH_INTERVAL: ${WATCH_INTERVAL:-60}
+    volumes:
+      - ${IMPORT_DIR:-./kvitton}:/import:ro
     depends_on:
       db:
         condition: service_healthy

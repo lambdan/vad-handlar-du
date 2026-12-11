@@ -4,7 +4,8 @@ v2.0.0
 - Supports the 2026 Coop receipt layout
 - Pant returns, member bonuses and multi-buy offers are handled separately
 - Receipts that do not add up go to a review queue where the lines can be fixed
-- Users and login (first user is admin)
+- Login with one account per instance (run one instance per person)
+- Import folder: PDFs put in a mounted folder are imported automatically
 - Year recap, weekday/time heatmap, categories, price history per store chain
 - Products: receipt names are matched to products; merge, split and merge suggestions
 - Re-parse all receipts from the stored PDFs

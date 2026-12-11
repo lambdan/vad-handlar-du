@@ -9,19 +9,14 @@ from ..config import settings
 from ..db import get_db
 from ..models import User
 from ..services import auth
-from .deps import COOKIE, admin_user, current_user
+from .deps import COOKIE, current_user
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
-users_router = APIRouter(prefix="/api/users", tags=["users"])
 
 
 class Credentials(BaseModel):
     username: str
     password: str
-
-
-class NewUser(Credentials):
-    is_admin: bool = False
 
 
 class PasswordChange(BaseModel):
@@ -30,7 +25,7 @@ class PasswordChange(BaseModel):
 
 
 def _user_json(u: User) -> dict:
-    return {"id": u.id, "username": u.username, "is_admin": u.is_admin}
+    return {"id": u.id, "username": u.username}
 
 
 def _set_cookie(resp: Response, token: str) -> None:
@@ -45,12 +40,12 @@ def status(db: Session = Depends(get_db)):
 
 @router.post("/setup")
 def setup(body: Credentials, resp: Response, db: Session = Depends(get_db)):
-    """Create the first user (admin). Only possible while there are no users."""
+    """Create the account. Only possible once: there is one account per instance."""
     db.execute(select(User.id).with_for_update().limit(1))
     if auth.user_count(db) > 0:
-        raise HTTPException(403, "Det finns redan användare")
+        raise HTTPException(403, "Kontot är redan skapat")
     try:
-        user = auth.create_user(db, body.username, body.password, is_admin=True)
+        user = auth.create_user(db, body.username, body.password)
     except auth.AuthError as e:
         raise HTTPException(400, str(e)) from e
     token = auth.create_session(db, user)
@@ -98,31 +93,4 @@ def change_password(body: PasswordChange, resp: Response, user: User = Depends(c
     token = auth.create_session(db, user)
     db.commit()
     _set_cookie(resp, token)
-    return {"ok": True}
-
-
-@users_router.get("")
-def list_users(_: User = Depends(admin_user), db: Session = Depends(get_db)):
-    return [_user_json(u) for u in db.scalars(select(User).order_by(User.id))]
-
-
-@users_router.post("")
-def add_user(body: NewUser, _: User = Depends(admin_user), db: Session = Depends(get_db)):
-    try:
-        u = auth.create_user(db, body.username, body.password, is_admin=body.is_admin)
-    except auth.AuthError as e:
-        raise HTTPException(400, str(e)) from e
-    db.commit()
-    return _user_json(u)
-
-
-@users_router.delete("/{user_id}")
-def delete_user(user_id: int, admin: User = Depends(admin_user), db: Session = Depends(get_db)):
-    if user_id == admin.id:
-        raise HTTPException(400, "Du kan inte ta bort dig själv")
-    u = db.get(User, user_id)
-    if not u:
-        raise HTTPException(404, "Användaren finns inte")
-    db.delete(u)
-    db.commit()
     return {"ok": True}

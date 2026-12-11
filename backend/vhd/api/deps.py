@@ -16,8 +16,3 @@ def current_user(db: Session = Depends(get_db), token: str | None = Cookie(None,
         raise HTTPException(401, "Inte inloggad")
     return user
 
-
-def admin_user(user: User = Depends(current_user)) -> User:
-    if not user.is_admin:
-        raise HTTPException(403, "Kräver administratör")
-    return user
