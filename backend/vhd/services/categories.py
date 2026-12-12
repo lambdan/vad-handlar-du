@@ -13,6 +13,10 @@ from ..models import Category
 RULES: list[tuple[str, list[str]]] = [
     ("pant", [r"^PANT\b", r"^DEPOSIT$", r"^\*?PANT "]),
     ("kassar", [r"PAPPERSKASSE", r"BÄRKASSE", r"PLASTKASSE", r"\bKASSE\b", r"\bPÅSE\b", r"BÄRPÅSE"]),
+    ("hem", [r"KAFFEBRYGGARE", r"KAFFEMASKIN", r"ESPRESSOMASKIN", r"VATTENKOKARE", r"BRÖDROST",
+             r"MIKROVÅG", r"ELVISP", r"STAVMIXER", r"BLENDER", r"DAMMSUG", r"STRYKJÄRN", r"HÅRTORK",
+             r"GLÖDLAMPA", r"LED-LAMPA", r"LEDLAMPA", r"GRENUTTAG", r"FÖRLÄNGNINGSSLADD", r"LADDARE",
+             r"USB", r"HÖRLUR", r"STEKPANNA", r"KASTRULL"]),
     ("kaffe-te", [r"MELLANROST", r"MÖRKROST", r"PRESSO", r"INTENZO", r"PREZZO", r"NESC", r"INSTANT", r"ULTRA GOLD",
                 r"KAFFE", r"BRYGG", r"ESPRESSO", r"\bTE\b", r"TEPÅS", r"CAPPUCCINO", r"GOLD REFILL"]),
     ("mejeri", [r"LFRI CF", r"MELLAN \d", r"CREME FR", r"CR FRAICHE", r"GODARE", r"HERRGÅRD", r"NORRGOTT", r"GÅRDSGODA", r"FILEN\b", r"28%", r"\bLF\b.*%|%.*\bLF\b", r"CREAM CHEESE", r"PROT SHAKE",
@@ -83,6 +87,7 @@ EXAMPLES: dict[str, str] = {
     "dryck": "läsk, juice, vatten, öl",
     "kaffe-te": "kaffe, te, kapslar",
     "hushall": "toapapper, diskmedel, schampo, tandkräm",
+    "hem": "kaffebryggare, vattenkokare, lampor, laddare, köksredskap",
     "pant": "pant på flaskor och burkar",
     "kassar": "papperskassar, plastpåsar",
     "ovrigt": "allt som inte passar någon annanstans",
