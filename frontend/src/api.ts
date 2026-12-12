@@ -152,6 +152,10 @@ export interface Category {
   slug: string
   name: string
   examples: string
+  patterns: string[]
+  rule_order: number
+  products: number
+  protected: boolean
   top: string[]
 }
 

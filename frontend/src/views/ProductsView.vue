@@ -80,6 +80,7 @@ const pages = computed(() => Math.ceil((data.value?.total ?? 0) / PAGE))
         <h1>Produkter</h1>
         <p v-if="data">{{ data.total }} produkter</p>
       </div>
+      <RouterLink to="/produkter/kategorier" class="btn">Kategorier</RouterLink>
     </div>
     <div class="toolbar">
       <label class="field grow">

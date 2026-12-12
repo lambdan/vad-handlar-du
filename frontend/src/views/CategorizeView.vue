@@ -43,6 +43,19 @@ async function pick(slug: string) {
   load()
 }
 
+const newName = ref('')
+async function createAndPick() {
+  if (!newName.value.trim() || busy.value) return
+  try {
+    const res = await api.post<{ slug: string }>('/api/categories', { name: newName.value })
+    newName.value = ''
+    categories.value = await api.get<Category[]>('/api/categories')
+    await pick(res.slug)
+  } catch (e) {
+    error.value = (e as Error).message
+  }
+}
+
 function skip() {
   skipped.value++
   load()
@@ -63,7 +76,10 @@ const lastBought = (p: ProductDetail) => p.purchases.at(-1)?.purchased_at
         <h1>Sätt kategorier</h1>
         <p v-if="remaining !== null">{{ remaining }} utan kategori<template v-if="skipped"> · {{ skipped }} överhoppade</template></p>
       </div>
-      <RouterLink :to="{ path: '/produkter', query: { category: 'none' } }" class="btn">Visa som lista</RouterLink>
+      <div class="head-actions">
+        <RouterLink to="/produkter/kategorier" class="btn">Redigera kategorier</RouterLink>
+        <RouterLink :to="{ path: '/produkter', query: { category: 'none' } }" class="btn">Visa som lista</RouterLink>
+      </div>
     </div>
 
     <div v-if="error" class="error-box">{{ error }}</div>
@@ -86,9 +102,11 @@ const lastBought = (p: ProductDetail) => p.purchases.at(-1)?.purchased_at
           <span v-if="c.top.length" class="muted small">t.ex. {{ c.top.join(', ') }}</span>
         </button>
       </div>
-      <div>
-        <button class="btn small" type="button" :disabled="busy" @click="skip">Hoppa över</button>
-      </div>
+      <form class="new" @submit.prevent="createAndPick">
+        <input v-model="newName" class="input" maxlength="64" placeholder="Ny kategori…" aria-label="Ny kategori" />
+        <button class="btn" type="submit" :disabled="busy || !newName.trim()">Skapa och välj</button>
+        <button class="btn small skip" type="button" :disabled="busy" @click="skip">Hoppa över</button>
+      </form>
     </section>
 
     <section v-else-if="remaining !== null" class="card empty">
@@ -106,5 +124,7 @@ const lastBought = (p: ProductDetail) => p.purchases.at(-1)?.purchased_at
 <style scoped>
 .aliases { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.head-actions, .new { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.skip { margin-left: auto; }
 .choice { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; white-space: normal; }
 </style>

@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { api } from '../api'
-import { loadYears } from '../state'
+import { useRouter } from 'vue-router'
+import { loadSession, loadYears, state } from '../state'
+
+const router = useRouter()
 
 const current = ref('')
 const next = ref('')
@@ -32,6 +35,27 @@ async function reparse() {
     reparsing.value = false
   }
 }
+
+const resetPassword = ref('')
+const resetErr = ref('')
+const resetting = ref(false)
+async function factoryReset() {
+  if (!confirm('Radera ALLT: kvitton, produkter, kategorier och kontot? Det går inte att ångra.')) return
+  resetErr.value = ''
+  resetting.value = true
+  try {
+    await api.post('/api/auth/factory-reset', { password: resetPassword.value })
+    state.user = null
+    state.year = undefined
+    state.years = []
+    await loadSession()
+    router.push({ name: 'login' })
+  } catch (e) {
+    resetErr.value = (e as Error).message
+  } finally {
+    resetting.value = false
+  }
+}
 </script>
 
 <template>
@@ -56,6 +80,15 @@ async function reparse() {
       <p v-if="reparseMsg" role="status">Klart: {{ reparseMsg }}.</p>
     </section>
 
+    <section class="card">
+      <h2>Fabriksåterställning</h2>
+      <p class="muted">Raderar allt och börjar om som en ny installation: kvitton, produkter, kategorier och kontot. Kvitton i importmappen läses in igen när du skapat ett nytt konto.</p>
+      <form class="form" @submit.prevent="factoryReset">
+        <label class="field"><span>Lösenord</span><input v-model="resetPassword" class="input" type="password" autocomplete="current-password" required /></label>
+        <div v-if="resetErr" class="error-box" role="alert">{{ resetErr }}</div>
+        <div><button class="btn danger" type="submit" :disabled="resetting">{{ resetting ? 'Återställer…' : 'Radera allt' }}</button></div>
+      </form>
+    </section>
   </main>
 </template>
 

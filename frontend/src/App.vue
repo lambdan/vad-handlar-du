@@ -13,7 +13,7 @@ const nav = [
   { to: '/', label: 'Översikt', names: ['overview'] },
   { to: '/sammanfattning', label: 'Årssammanfattning', names: ['recap'] },
   { to: '/kvitton', label: 'Kvitton', names: ['receipts', 'receipt'] },
-  { to: '/produkter', label: 'Produkter', names: ['products', 'product'] },
+  { to: '/produkter', label: 'Produkter', names: ['products', 'product', 'categorize', 'categories'] },
   { to: '/importera', label: 'Importera', names: ['import'] },
 ]
 
