@@ -65,7 +65,7 @@ RULES: list[tuple[str, list[str]]] = [
                   r"GURKMAJONN", r"SAMBAL", r"SRIRACHA", r"PESTO", r"FUSILLI", r"PENNE", r"NOODLE"]),
     ("hushall", [r"MASKINDISK", r"TOAPAPP", r"FRYSP", r"SPRAY",
                 r"TOAPAPPER", r"HUSHÅLLSPAPPER", r"DISKMEDEL", r"TVÄTT", r"TVÄTTM", r"SKÖLJMEDEL",
-                 r"TANDKRÄM", r"TANDBORST", r"SCHAMPO", r"SHAMPOO", r"BALSAM", r"TVÅL", r"DEODORANT",
+                 r"TANDKRÄM", r"TANDBORST", r"SCHAMPO", r"SHAMPOO", r"DUSCH", r"BALSAM", r"TVÅL", r"DEODORANT",
                  r"BLÖJ", r"BATTERI", r"FRYSPÅSE", r"PLASTFOLIE", r"ALUFOLIE", r"BAKPLÅTSPAPPER",
                  r"SOPPÅS", r"AVFALLSPÅS", r"DISKSVAMP", r"STEARINLJUS", r"VÄRMELJUS", r"TABLETTER",
                  r"PLÅSTER", r"SERVETT", r"RENGÖRING", r"YES\b", r"MAKEUP", r"BINDA", r"TAMPONG"]),
