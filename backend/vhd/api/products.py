@@ -9,6 +9,7 @@ from ..db import get_db
 from ..models import Category, Product, ProductAlias, Receipt, ReceiptLine, Store, User
 from ..services import products as svc
 from ..services import stats
+from ..services.categories import EXAMPLES
 from .deps import current_user
 
 router = APIRouter(prefix="/api", tags=["products"])
@@ -22,8 +23,19 @@ def _own(db: Session, user: User, product_id: int) -> Product:
 
 
 @router.get("/categories")
-def categories(db: Session = Depends(get_db), _: User = Depends(current_user)):
-    return [{"id": c.id, "slug": c.slug, "name": c.name}
+def categories(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    top: dict[int, list[str]] = {}
+    for cat_id, name in db.execute(text("""
+        SELECT category_id, name FROM (
+            SELECT p.category_id, p.name,
+                   row_number() OVER (PARTITION BY p.category_id ORDER BY count(l.id) DESC, p.name) AS rank
+            FROM products p JOIN receipt_lines l ON l.product_id = p.id
+            WHERE p.user_id = :uid AND p.category_id IS NOT NULL
+            GROUP BY p.id) ranked
+        WHERE rank <= 3 ORDER BY category_id, rank"""), {"uid": user.id}):
+        top.setdefault(cat_id, []).append(name)
+    return [{"id": c.id, "slug": c.slug, "name": c.name,
+             "examples": EXAMPLES.get(c.slug, ""), "top": top.get(c.id, [])}
             for c in db.scalars(select(Category).order_by(Category.sort))]
 
 

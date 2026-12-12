@@ -71,6 +71,23 @@ RULES: list[tuple[str, list[str]]] = [
                  r"PLÅSTER", r"SERVETT", r"RENGÖRING", r"YES\b", r"MAKEUP", r"BINDA", r"TAMPONG"]),
 ]
 
+EXAMPLES: dict[str, str] = {
+    "mejeri": "mjölk, ost, yoghurt, smör, havredryck",
+    "kott-fisk": "färs, kyckling, korv, lax, pålägg",
+    "frukt-gront": "bananer, äpplen, tomater, sallad, potatis",
+    "brod": "bröd, knäckebröd, tortilla, fikabröd",
+    "skafferi": "pasta, ris, kryddor, såser, konserver",
+    "fryst": "fryspizza, pommes, frysta grönsaker",
+    "fardigmat": "matlådor, sushi, nudlar, lunch",
+    "snacks-godis": "chips, godis, choklad, glass, tuggummi",
+    "dryck": "läsk, juice, vatten, öl",
+    "kaffe-te": "kaffe, te, kapslar",
+    "hushall": "toapapper, diskmedel, schampo, tandkräm",
+    "pant": "pant på flaskor och burkar",
+    "kassar": "papperskassar, plastpåsar",
+    "ovrigt": "allt som inte passar någon annanstans",
+}
+
 _compiled = [(slug, [re.compile(p) for p in pats]) for slug, pats in RULES]
 
 

@@ -80,7 +80,11 @@ const lastBought = (p: ProductDetail) => p.purchases.at(-1)?.purchased_at
         </li>
       </ul>
       <div class="choices">
-        <button v-for="c in categories" :key="c.slug" class="btn" type="button" :disabled="busy" @click="pick(c.slug)">{{ c.name }}</button>
+        <button v-for="c in categories" :key="c.slug" class="btn choice" type="button" :disabled="busy" @click="pick(c.slug)">
+          <strong>{{ c.name }}</strong>
+          <span class="muted small">{{ c.examples }}</span>
+          <span v-if="c.top.length" class="muted small">t.ex. {{ c.top.join(', ') }}</span>
+        </button>
       </div>
       <div>
         <button class="btn small" type="button" :disabled="busy" @click="skip">Hoppa över</button>
@@ -101,5 +105,6 @@ const lastBought = (p: ProductDetail) => p.purchases.at(-1)?.purchased_at
 
 <style scoped>
 .aliases { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.choice { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; white-space: normal; }
 </style>

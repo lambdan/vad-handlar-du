@@ -151,6 +151,8 @@ export interface Category {
   id: number
   slug: string
   name: string
+  examples: string
+  top: string[]
 }
 
 export interface ProductRow {

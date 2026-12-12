@@ -77,6 +77,8 @@ def test_products_merge_split_and_categories(logged_in, fake_pdf):
     assert len(items) == 2  # "MELLANMJÖ 1,5% LF" and "MELLANMJ. 1,5% LF"
     a, b = items
     assert a["category_slug"] == "mejeri"
+    mejeri = next(c for c in logged_in.get("/api/categories").json() if c["slug"] == "mejeri")
+    assert "mjölk" in mejeri["examples"] and len(mejeri["top"]) <= 3 and mejeri["top"]
     sugg = logged_in.get(f"/api/products/{a['id']}").json()["suggestions"]
     assert b["id"] in [s["id"] for s in sugg]
     assert logged_in.post(f"/api/products/{a['id']}/merge", json={"source_ids": [b["id"]]}).status_code == 200
