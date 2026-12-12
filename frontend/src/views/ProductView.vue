@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, type Category, type ProductDetail } from '../api'
 import PriceChart from '../components/PriceChart.vue'
-import { chainName, date, dateLong, kr, kr2, pct, qty, unitLabel } from '../format'
+import { chainName, date, googleUrl, dateLong, kr, kr2, pct, qty, unitLabel } from '../format'
 
 const route = useRoute()
 const router = useRouter()
@@ -91,7 +91,10 @@ const COLORS: Record<string, string> = { coop: 'var(--coop)', ica: 'var(--ica)',
             <span v-if="p.category_source === 'rule'" class="chip neutral">Automatisk</span>
           </div>
         </div>
-        <button v-if="!renaming" class="btn" type="button" @click="(newName = p.name), (renaming = true)">Byt namn</button>
+        <div v-if="!renaming" class="head-actions">
+          <a class="btn" :href="googleUrl(p)" target="_blank" rel="noopener noreferrer">Googla</a>
+          <button class="btn" type="button" @click="(newName = p.name), (renaming = true)">Byt namn</button>
+        </div>
       </div>
 
       <section aria-label="Nyckeltal" class="kpis">
@@ -179,6 +182,7 @@ const COLORS: Record<string, string> = { coop: 'var(--coop)', ica: 'var(--ica)',
 </template>
 
 <style scoped>
+.head-actions { display: flex; gap: 8px; }
 .title { display: flex; flex-direction: column; gap: 10px; }
 .meta { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 14px; }
 .cat { display: flex; align-items: center; gap: 8px; }

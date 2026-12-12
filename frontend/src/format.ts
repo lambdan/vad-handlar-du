@@ -34,3 +34,10 @@ const kgFmt = new Intl.NumberFormat('sv-SE', { maximumFractionDigits: 3 })
 export const qty = (q: number, unit: string) => (unit === 'kg' ? `${kgFmt.format(q)} kg` : `${num(q)} st`)
 
 export const chainName = (chain: string) => ({ coop: 'Coop', ica: 'ICA' } as Record<string, string>)[chain] ?? 'Övriga'
+
+/** Google search for a product; the store name helps find it among the chain's own pages. */
+export function googleUrl(p: { name: string; aliases: { chain: string | null }[] }) {
+  const chain = p.aliases[0]?.chain
+  const q = chain === 'coop' || chain === 'ica' ? `${p.name} ${chainName(chain)}` : p.name
+  return `https://www.google.com/search?q=${encodeURIComponent(q)}`
+}

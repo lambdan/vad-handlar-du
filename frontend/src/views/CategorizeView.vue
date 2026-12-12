@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { api, type Category, type ProductDetail, type ProductRow } from '../api'
-import { chainName, date, kr } from '../format'
+import { chainName, date, googleUrl, kr } from '../format'
 
 const categories = ref<Category[]>([])
 const product = ref<ProductDetail | null>(null)
@@ -87,7 +87,8 @@ const lastBought = (p: ProductDetail) => p.purchases.at(-1)?.purchased_at
     <section v-if="product" class="card">
       <div class="card-head">
         <h2><RouterLink :to="`/produkter/${product.id}`">{{ product.name }}</RouterLink></h2>
-        <span class="muted">{{ product.purchases.length }}× · {{ kr(product.spent_ore) }}<template v-if="lastBought(product)"> · senast {{ date(lastBought(product)!) }}</template></span>
+        <a class="btn small" :href="googleUrl(product)" target="_blank" rel="noopener noreferrer">Googla</a>
+        <span class="muted grow-right">{{ product.purchases.length }}× · {{ kr(product.spent_ore) }}<template v-if="lastBought(product)"> · senast {{ date(lastBought(product)!) }}</template></span>
       </div>
       <ul class="aliases">
         <li v-for="a in product.aliases" :key="a.id">
@@ -126,5 +127,6 @@ const lastBought = (p: ProductDetail) => p.purchases.at(-1)?.purchased_at
 .choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
 .head-actions, .new { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .skip { margin-left: auto; }
+.grow-right { margin-left: auto; }
 .choice { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; white-space: normal; }
 </style>
