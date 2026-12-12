@@ -72,6 +72,11 @@ const title = computed(() => (state.year === null ? 'Alla år' : `Översikt ${st
         <span class="muted">Raderna stämmer inte med totalen. Granska →</span>
       </RouterLink>
 
+      <RouterLink v-if="data.uncategorized.n" to="/produkter/granska" class="card review-link">
+        <strong>{{ data.uncategorized.n }} {{ data.uncategorized.n === 1 ? 'produkt saknar' : 'produkter saknar' }} kategori</strong>
+        <span class="muted">Gå igenom dem en i taget →</span>
+      </RouterLink>
+
       <section aria-label="Nyckeltal" class="kpis">
         <div class="kpi">
           <span class="label">Handlat för</span>

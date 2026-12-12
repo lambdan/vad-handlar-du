@@ -11,6 +11,7 @@ export const router = createRouter({
     { path: '/kvitton', name: 'receipts', component: () => import('./views/ReceiptsView.vue') },
     { path: '/kvitton/:id', name: 'receipt', component: () => import('./views/ReceiptView.vue') },
     { path: '/produkter', name: 'products', component: () => import('./views/ProductsView.vue') },
+    { path: '/produkter/granska', name: 'categorize', component: () => import('./views/CategorizeView.vue') },
     { path: '/produkter/:id', name: 'product', component: () => import('./views/ProductView.vue') },
     { path: '/importera', name: 'import', component: () => import('./views/ImportView.vue') },
     { path: '/installningar', name: 'settings', component: () => import('./views/SettingsView.vue') },
