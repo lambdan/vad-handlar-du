@@ -9,7 +9,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from .api import auth, products, receipts
+from .api import auth, categories, products, receipts
 from .config import settings
 from .services import watcher
 
@@ -42,6 +42,7 @@ async def csrf_guard(request: Request, call_next):
 app.include_router(auth.router)
 app.include_router(receipts.router)
 app.include_router(products.router)
+app.include_router(categories.router)
 
 
 @app.get("/api/health")

@@ -9,6 +9,7 @@ from ..config import settings
 from ..db import get_db
 from ..models import User
 from ..services import auth
+from ..services.reset import factory_reset
 from .deps import COOKIE, current_user
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -93,4 +94,20 @@ def change_password(body: PasswordChange, resp: Response, user: User = Depends(c
     token = auth.create_session(db, user)
     db.commit()
     _set_cookie(resp, token)
+    return {"ok": True}
+
+
+class ResetBody(BaseModel):
+    password: str
+
+
+@router.post("/factory-reset")
+def reset(body: ResetBody, resp: Response, user: User = Depends(current_user),
+          db: Session = Depends(get_db)):
+    """Delete everything, the account included."""
+    if auth.authenticate(db, user.username, body.password) is None:
+        raise HTTPException(400, "Fel lösenord")
+    db.close()
+    factory_reset()
+    resp.delete_cookie(COOKIE, path="/")
     return {"ok": True}

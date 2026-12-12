@@ -8,7 +8,7 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from ..models import Product, ProductAlias, ProductNotSame, ReceiptLine
-from .categories import categories_by_slug, rule_category
+from .categories import load_rules, rule_category_id
 
 
 def normalize_raw(name: str) -> str:
@@ -42,12 +42,10 @@ def product_for_raw(db: Session, user_id: int, raw_name: str, cache: dict | None
         product = alias.product
     else:
         product = Product(user_id=user_id, name=display_name(raw_name))
-        slug = rule_category(key)
-        if slug:
-            cat = categories_by_slug(db).get(slug)
-            if cat:
-                product.category_id = cat.id
-                product.category_source = "rule"
+        cat_id = rule_category_id(load_rules(db), key)
+        if cat_id:
+            product.category_id = cat_id
+            product.category_source = "rule"
         db.add(product)
         db.flush()
         db.add(ProductAlias(user_id=user_id, raw_name=key, product_id=product.id))

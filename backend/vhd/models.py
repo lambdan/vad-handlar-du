@@ -79,6 +79,9 @@ class Category(Base):
     slug: Mapped[str] = mapped_column(String(32), unique=True)
     name: Mapped[str] = mapped_column(String(64))
     sort: Mapped[int] = mapped_column(Integer, default=0)
+    examples: Mapped[str] = mapped_column(Text, default="")
+    patterns: Mapped[str] = mapped_column(Text, default="")  # one regex per line
+    rule_order: Mapped[int] = mapped_column(Integer, default=100)  # lowest matches first
 
 
 class Product(Base):

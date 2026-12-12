@@ -165,3 +165,46 @@ def test_watch_folder(logged_in, fake_pdf, tmp_path, monkeypatch):
 def test_watch_folder_off(logged_in):
     assert logged_in.get("/api/import/files").json()["watch"] is None
     assert logged_in.post("/api/import/scan").status_code == 400
+
+
+def test_category_crud_and_rules(logged_in, fake_pdf):
+    _upload(logged_in, fake_pdf("coop_v2.txt"))
+    milk = logged_in.get("/api/products", params={"q": "mellanmj"}).json()["items"][0]
+    assert milk["category_slug"] == "mejeri" and milk["category_source"] == "rule"
+    cats = logged_in.get("/api/categories").json()
+    mejeri = next(c for c in cats if c["slug"] == "mejeri")
+    assert "MJÖLK" in mejeri["patterns"] and mejeri["products"] >= 1
+    assert next(c for c in cats if c["slug"] == "hem")["patterns"] == []
+
+    assert logged_in.post("/api/categories", json={"name": "Mjölk", "patterns": "(bad"}).status_code == 400
+    r = logged_in.post("/api/categories", json={"name": "Mjölk & fil", "patterns": "mellanmj\n", "rule_order": 1})
+    assert r.status_code == 200, r.text
+    new = r.json()
+    assert new["slug"] == "mjolk-fil" and new["changed"] >= 1
+    milk = logged_in.get(f"/api/products/{milk['id']}").json()
+    assert milk["category"] == "mjolk-fil"
+
+    # Hand-picked categories are never touched by rules.
+    logged_in.patch(f"/api/products/{milk['id']}", json={"category": "dryck"})
+    logged_in.patch(f"/api/categories/{new['id']}", json={"patterns": "mellanmj\nfil"})
+    assert logged_in.get(f"/api/products/{milk['id']}").json()["category"] == "dryck"
+
+    assert logged_in.delete(f"/api/categories/{new['id']}").status_code == 200
+    pant = next(c for c in cats if c["slug"] == "pant")
+    assert logged_in.delete(f"/api/categories/{pant['id']}").status_code == 400
+    ids = [c["id"] for c in reversed(cats)]
+    assert logged_in.put("/api/categories/order", json={"ids": ids}).status_code == 200
+    assert logged_in.get("/api/categories").json()[0]["id"] == ids[0]
+    logged_in.put("/api/categories/order", json={"ids": ids[::-1]})
+
+
+def test_factory_reset(logged_in, fake_pdf):
+    _upload(logged_in, fake_pdf("coop_v1.txt"))
+    logged_in.post("/api/categories", json={"name": "Extra"})
+    assert logged_in.post("/api/auth/factory-reset", json={"password": "fel"}).status_code == 400
+    assert logged_in.post("/api/auth/factory-reset", json={"password": "hemligt123"}).status_code == 200
+    assert logged_in.get("/api/auth/status").json()["needs_setup"] is True
+    logged_in.post("/api/auth/setup", json={"username": "anna", "password": "hemligt123"})
+    assert logged_in.get("/api/receipts").json() == []
+    slugs = [c["slug"] for c in logged_in.get("/api/categories").json()]
+    assert "extra" not in slugs and "mejeri" in slugs
