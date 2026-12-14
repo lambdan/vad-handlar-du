@@ -9,7 +9,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from .api import auth, categories, products, receipts
+from .api import auth, categories, notifications, products, receipts
 from .config import settings
 from .services import watcher
 
@@ -43,6 +43,7 @@ app.include_router(auth.router)
 app.include_router(receipts.router)
 app.include_router(products.router)
 app.include_router(categories.router)
+app.include_router(notifications.router)
 
 
 @app.get("/api/health")

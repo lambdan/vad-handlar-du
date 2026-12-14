@@ -20,6 +20,9 @@ class User(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     username: Mapped[str] = mapped_column(String(64), unique=True)
     password_hash: Mapped[str] = mapped_column(String(255))
+    # Pushover app token and user key: notified when the import folder picks up a receipt.
+    pushover_token: Mapped[str | None] = mapped_column(String(64))
+    pushover_user: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

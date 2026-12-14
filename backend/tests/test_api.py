@@ -162,6 +162,37 @@ def test_watch_folder(logged_in, fake_pdf, tmp_path, monkeypatch):
     assert logged_in.post("/api/import/scan").json()["counts"] == {"ok": 2}
 
 
+def test_watch_folder_notifies(logged_in, fake_pdf, tmp_path, monkeypatch):
+    from vhd.services import notify, watcher
+
+    sent = []
+    monkeypatch.setattr(notify, "send", lambda user, title, message: sent.append((title, message)))
+    _drop(tmp_path, "a.pdf", fake_pdf("coop_v1.txt"))
+    _drop(tmp_path, "b.pdf", fake_pdf("ica_kivra.txt"))
+    watcher.scan_once(tmp_path)
+    assert len(sent) == 1
+    title, message = sent[0]
+    assert title == "2 nya kvitton"
+    assert message.count(" kr") == 2
+    watcher.scan_once(tmp_path)
+    assert len(sent) == 1  # nothing new, no notification
+
+
+def test_notification_settings(logged_in, monkeypatch):
+    from vhd.services import notify
+
+    assert logged_in.get("/api/notifications").json() == {"token": "", "user": "", "enabled": False}
+    assert logged_in.post("/api/notifications/test").status_code == 400
+    r = logged_in.put("/api/notifications", json={"token": " abc ", "user": "def"}).json()
+    assert r == {"token": "abc", "user": "def", "enabled": True}
+    sent = []
+    monkeypatch.setattr(notify.urllib.request, "urlopen",
+                        lambda url, data, timeout: sent.append(data) or __import__("io").BytesIO())
+    assert logged_in.post("/api/notifications/test").status_code == 200
+    assert b"token=abc" in sent[0] and b"user=def" in sent[0]
+    assert logged_in.put("/api/notifications", json={"token": "", "user": ""}).json()["enabled"] is False
+
+
 def test_watch_folder_off(logged_in):
     assert logged_in.get("/api/import/files").json()["watch"] is None
     assert logged_in.post("/api/import/scan").status_code == 400

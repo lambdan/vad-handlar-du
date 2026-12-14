@@ -21,8 +21,8 @@ from sqlalchemy.orm import Session
 
 from ..config import settings
 from ..db import SessionLocal
-from ..models import User, WatchedFile
-from . import auth, importer
+from ..models import Receipt, User, WatchedFile
+from . import auth, importer, notify
 
 log = logging.getLogger(__name__)
 _stop = threading.Event()
@@ -32,9 +32,11 @@ SETTLE_SECONDS = 10  # skip files modified more recently than this (still being 
 @dataclass
 class ScanResult:
     imported: dict[str, int] = field(default_factory=dict)  # status -> count
+    summaries: list[str] = field(default_factory=list)  # one line per file read
 
-    def add(self, status: str) -> None:
+    def add(self, status: str, summary: str) -> None:
         self.imported[status] = self.imported.get(status, 0) + 1
+        self.summaries.append(summary)
 
 
 def _pdfs(folder: Path):
@@ -75,10 +77,28 @@ def scan(db: Session, folder: Path, user: User, now: float | None = None) -> Sca
             continue  # touched but unchanged, or a copy of a file already seen
         seen_hashes.add(sha)
         r = importer.import_file(db, user, rel, data)
-        res.add(r.status)
+        res.add(r.status, _summary(db, r))
         db.commit()
     db.commit()
     return res
+
+
+def _summary(db: Session, r: importer.ImportResult) -> str:
+    receipt = db.get(Receipt, r.receipt_id) if r.receipt_id else None
+    if receipt is None:
+        return f"{r.filename}: {r.message or r.status}"
+    total = f"{receipt.total_ore / 100:.2f}".replace(".", ",")
+    what = f"{receipt.store.name}, {receipt.purchased_at:%Y-%m-%d}, {total} kr"
+    label = {"ok": "", "review": " (behöver granskas)", "duplicate": " (fanns redan)"}
+    return what + label.get(r.status, f" ({r.status})")
+
+
+def _notify(user: User, r: ScanResult) -> None:
+    n = len(r.summaries)
+    try:
+        notify.send(user, "Nytt kvitto" if n == 1 else f"{n} nya kvitton", "\n".join(r.summaries))
+    except notify.NotifyError as e:
+        log.warning("Pushover notification failed: %s", e)
 
 
 def scan_once(folder: Path) -> ScanResult | None:
@@ -95,6 +115,7 @@ def scan_once(folder: Path) -> ScanResult | None:
             return None
         if r.imported:
             log.info("Import folder: %s", r.imported)
+            _notify(user, r)
         return r
 
 

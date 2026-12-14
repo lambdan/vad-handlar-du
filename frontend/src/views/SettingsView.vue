@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { api } from '../api'
 import { useRouter } from 'vue-router'
 import { loadSession, loadYears, state } from '../state'
@@ -19,6 +19,32 @@ async function changePassword() {
     current.value = next.value = ''
   } catch (e) {
     pwErr.value = (e as Error).message
+  }
+}
+
+interface Pushover { token: string; user: string; enabled: boolean }
+const pushover = ref<Pushover>({ token: '', user: '', enabled: false })
+const pushMsg = ref('')
+const pushErr = ref('')
+onMounted(async () => { pushover.value = await api.get<Pushover>('/api/notifications') })
+
+async function savePushover() {
+  pushMsg.value = pushErr.value = ''
+  try {
+    pushover.value = await api.put<Pushover>('/api/notifications', { token: pushover.value.token, user: pushover.value.user })
+    pushMsg.value = pushover.value.enabled ? 'Sparat. Notiser är på.' : 'Sparat. Notiser är av.'
+  } catch (e) {
+    pushErr.value = (e as Error).message
+  }
+}
+
+async function testPushover() {
+  pushMsg.value = pushErr.value = ''
+  try {
+    await api.post('/api/notifications/test')
+    pushMsg.value = 'Testnotis skickad.'
+  } catch (e) {
+    pushErr.value = (e as Error).message
   }
 }
 
@@ -74,6 +100,21 @@ async function factoryReset() {
     </section>
 
     <section class="card">
+      <h2>Notiser</h2>
+      <p class="muted">Få en notis via <a href="https://pushover.net" target="_blank" rel="noopener">Pushover</a> när ett kvitto i importmappen läses in. Lämna tomt för att stänga av.</p>
+      <form class="form" @submit.prevent="savePushover">
+        <label class="field"><span>Användarnyckel (User Key)</span><input v-model="pushover.user" class="input" autocomplete="off" maxlength="64" /></label>
+        <label class="field"><span>App-token (API Token)</span><input v-model="pushover.token" class="input" autocomplete="off" maxlength="64" /></label>
+        <div v-if="pushErr" class="error-box" role="alert">{{ pushErr }}</div>
+        <p v-if="pushMsg" class="down" role="status">{{ pushMsg }}</p>
+        <div class="buttons">
+          <button class="btn primary" type="submit">Spara</button>
+          <button class="btn" type="button" :disabled="!pushover.enabled" @click="testPushover">Skicka testnotis</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
       <h2>Tolka om kvitton</h2>
       <p class="muted">Läser alla uppladdade PDF:er igen med den senaste tolkaren. Bra efter en uppdatering. Dina sammanslagna produkter, namn och kategorier behålls.</p>
       <div><button class="btn" type="button" :disabled="reparsing" @click="reparse">{{ reparsing ? 'Tolkar…' : 'Tolka om alla' }}</button></div>
@@ -95,4 +136,5 @@ async function factoryReset() {
 <style scoped>
 .narrow { max-width: 720px; }
 .form { display: flex; flex-direction: column; gap: 12px; }
+.buttons { display: flex; gap: 8px; }
 </style>
