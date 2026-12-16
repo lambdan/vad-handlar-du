@@ -51,6 +51,8 @@ def _unit(u: str | None) -> str:
 def detect(text: str) -> str | None:
     if "Beskrivning" in text and "Art. nr." in text:
         return "ica_kivra"
+    if "Beskrivning" in text and "Artikelnummer" in text:
+        return "ica_v2"
     if re.search(r"Nr: \d+-\d+-\d+", text) and "Tid:" in text:
         return "coop_v1"
     if re.search(r"^Datum \d{4}-\d{2}-\d{2}", text, re.M):
@@ -235,11 +237,54 @@ def parse_ica_kivra(text: str) -> ParsedReceipt:
     return r
 
 
+def parse_ica_v2(text: str) -> ParsedReceipt:
+    """ICA, late 2026 "Kvittokopia": comma decimals, `Artikelnummer`, `Betalat`."""
+    lines = text.splitlines()
+    store = next(l.strip() for l in lines if l.strip() and "Kvittokopia" not in l)
+    org = _search(r"Org nr\s+(\S+)", text, "org nr").group(1)
+    nr = _search(r"Kvitto nr\s+(\S+)", text, "receipt number").group(1)
+    d = _search(r"Datum\s+(\d{4}-\d{2}-\d{2})", text, "date").group(1)
+    t = _search(r"Tid\s+(\d{2}:\d{2})", text, "time").group(1)
+    ext_id = f"{org}-{d.replace('-', '')}{t.replace(':', '')}-{nr}"
+    total = money(_search(r"^\s*Betalat\s+(" + MONEY + r")\s*$", text, "total", re.M).group(1))
+    r = ParsedReceipt("ica_v2", "ica", store, ext_id, _dt(d, t), total)
+
+    start = _index(lines, lambda l: l.lstrip().startswith("Beskrivning"), "item header") + 1
+    end = _index(lines, lambda l: re.match(r"^\s*Betalat\s", l), "total line")
+    num = r"-?\d+,\d{2}"
+    cur: Line | None = None
+    for l in lines[start:end]:
+        s = re.sub(r"\s{2,}", "  ", l.strip())
+        if not s:
+            continue
+        # name  [art.nr]  [price]  qty [unit]  sum
+        m = re.match(
+            r"^\*?(.*?)(?:  (\d+))?(?:  (" + num + r"))?  (-?\d+,\d+)(?: (st|kg))?  (" + num + r")$", s
+        )
+        if m:
+            qty, amt = money(m.group(4)), money(m.group(6))
+            unit_price = money(m.group(3)) if m.group(3) else (amt / qty if qty else amt)
+            cur = Line(m.group(1).strip(), amt, qty, _unit(m.group(5)), unit_price, sku=m.group(2))
+            r.lines.append(cur)
+            continue
+        m = re.match(r"^(.*?)  (-\s?\d+,\d{2})$", s)
+        if m:
+            amt = money(m.group(2))
+            if cur:
+                cur.discounts.append(Discount(m.group(1).strip(), amt))
+            else:
+                r.adjustments.append(Adjustment(m.group(1).strip(), amt))
+            continue
+        r.unparsed.append(s)
+    return r
+
+
 PARSERS = {
     "coop_v1": parse_coop_v1,
     "coop_v2": parse_coop_v2,
     "coop_v3": parse_coop_v3,
     "ica_kivra": parse_ica_kivra,
+    "ica_v2": parse_ica_v2,
 }
 
 FORMAT_LABELS = {
@@ -247,6 +292,7 @@ FORMAT_LABELS = {
     "coop_v2": "Coop-appen (2025–2026)",
     "coop_v3": "Coop (2026)",
     "ica_kivra": "ICA via Kivra",
+    "ica_v2": "ICA (2026)",
     "manual": "Manuellt",
 }
 

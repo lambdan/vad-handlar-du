@@ -21,6 +21,7 @@ Mockups (fake data): https://claude.ai/artifact/5HHxgvBiFTzRjomqckVQve
 | Coop app (v2) | mid 2025 – early 2026 | 139 | price-only lines; qty and offers on indented lines below |
 | Coop new layout (v3) | Mar 2026 → | 38 | `ATT BETALA`, `1.008 x 19.95`, dashed separators. **Not handled by the current code** |
 | ICA via Kivra | 2022 – 2025 | 52 | article numbers, `Pant` lines, discounts as `- 18.00` |
+| ICA "Kvittokopia" (ica_v2) | Oct 2026 → | 1 | `Artikelnummer`, comma decimals, total on `Betalat`; discount line format is a guess (no sample yet) |
 
 **Why the old parsing struggled:** `pypdf.extract_text()` throws away the layout. With `pdftotext -layout` (or pdfplumber's layout mode), **indentation carries the structure**: item lines start at the margin, and quantity and discount lines are indented under the item they belong to.
 

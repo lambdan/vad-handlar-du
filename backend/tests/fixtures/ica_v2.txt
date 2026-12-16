@@ -1,0 +1,38 @@
+                          Kvittokopia - gäller ej för retur
+
+
+
+ICA Testbutiken
+Testgatan 1                                         Datum       2026-10-05
+12345 Testköping                                    Tid         11:26
+                                                    Org nr      SE556000000001
+ICA Test                                            Kvitto nr   4261
+Testg.1                                             Kassa       52
+SE-12345 Testköping                                 Kassör      1111111111
+
+
+
+
+Beskrivning                        Artikelnummer                  Pris           Mängd      Summa(SEK)
+
+Fisher Original sf                 1001920                        13,15           4,00 st         52,60
+Lösvikt Nötter                     9000                           99,00          0,500 kg         49,50
+  Rabatt nötter                                                                                  -10,00
+
+
+
+                                                                                 Betalat          92,10
+
+                                   Moms %                        Moms              Netto         Brutto
+                                   6,00                           5,21             86,89          92,10
+
+                                                                          Erhållen rabatt         10,00
+                                                                             Avrundning            0,00
+                                                                                     Kort         92,10
+Betalningsinformation
+
+
+Köp         92,10
+Varav moms      5,21
+Totalt SEK 92,10
+Spara kvittot

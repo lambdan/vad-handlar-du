@@ -11,7 +11,7 @@ from vhd.parsing import detect, parse_rules
 from .conftest import fixture_text
 
 
-@pytest.mark.parametrize("name", ["coop_v1", "coop_v2", "coop_v3", "ica_kivra"])
+@pytest.mark.parametrize("name", ["coop_v1", "coop_v2", "coop_v3", "ica_kivra", "ica_v2"])
 def test_detect_and_reconcile(name):
     text = fixture_text(f"{name}.txt")
     assert detect(text) == name
@@ -85,3 +85,12 @@ def test_real_receipts():
         if not r.reconciles or r.unparsed:
             failures.append(p.name)
     assert not failures
+
+
+def test_ica_v2_details():
+    r = parse_rules(fixture_text("ica_v2.txt"))
+    assert (r.chain, r.store) == ("ica", "ICA Testbutiken")
+    assert r.external_id == "SE556000000001-202610051126-4261"
+    fish, nuts = r.lines
+    assert (fish.qty, fish.unit, fish.unit_price, fish.sku) == (Decimal("4.00"), "st", Decimal("13.15"), "1001920")
+    assert nuts.unit == "kg" and nuts.discounts[0].amount == Decimal("-10.00")
